@@ -11,6 +11,8 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
+type PaymentAction = 'create_escrow' | 'release_payment' | 'refund'
+
 serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
@@ -35,8 +37,17 @@ serve(async (req: Request) => {
       throw new Error('Not authenticated')
     }
 
-    const { bookingId, action } = await req.json()
+    const body = await req.json()
+    const bookingId = typeof body?.bookingId === 'string' ? body.bookingId : ''
+    const action = body?.action as PaymentAction | undefined
     // action: "create_escrow", "release_payment", "refund"
+
+    if (!bookingId) {
+      throw new Error('bookingId is required')
+    }
+    if (!action) {
+      throw new Error('action is required')
+    }
 
     // Get booking details
     const { data: booking, error: bookingError } = await supabaseClient
@@ -46,16 +57,21 @@ serve(async (req: Request) => {
       .single()
 
     if (bookingError) throw bookingError
+    if (!booking) throw new Error('Booking not found')
 
     // Calculate fees
-    const totalAmount = booking.agreed_price
+    const totalAmount = Number(booking.agreed_price ?? 0)
+    if (!Number.isFinite(totalAmount) || totalAmount <= 0) {
+      throw new Error('Invalid booking price')
+    }
     
     // Check if builder is premium (10% fee) or standard (15% fee)
-    const { data: builderUser } = await supabaseClient
+    const { data: builderUser, error: builderError } = await supabaseClient
       .from('users')
       .select('subscription_tier')
       .eq('id', booking.builder_id)
       .single()
+    if (builderError) throw builderError
 
     const feePercentage = builderUser?.subscription_tier === 'builder_pro' ? 0.10 : 0.15
     const platformFee = totalAmount * feePercentage
@@ -134,6 +150,19 @@ serve(async (req: Request) => {
         {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           status: 200,
+        }
+      )
+    }
+
+    if (action === 'refund') {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          message: 'Refund flow not implemented yet',
+        }),
+        {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 501,
         }
       )
     }

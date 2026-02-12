@@ -93,12 +93,13 @@ export const useAuthStore = create<AuthState>()(
         try {
           set({ isLoading: true, error: null });
           
-          const { data } = await authAPI.signIn({ email, password });
+          await authAPI.signIn({ email, password });
+          const { data: { session } } = await supabase.auth.getSession();
           
           set({
-            session: data?.session || null,
-            user: data?.user || null,
-            isAuthenticated: !!data?.session,
+            session: session || null,
+            user: session?.user || null,
+            isAuthenticated: !!session,
             isLoading: false,
           });
         } catch (error: any) {
@@ -112,17 +113,18 @@ export const useAuthStore = create<AuthState>()(
         try {
           set({ isLoading: true, error: null });
           
-          const { data } = await authAPI.signUp({
+          await authAPI.signUp({
             email,
             password,
             displayName,
             phone,
           });
+          const { data: { session } } = await supabase.auth.getSession();
           
           set({
-            session: data?.session || null,
-            user: data?.user || null,
-            isAuthenticated: !!data?.session,
+            session: session || null,
+            user: session?.user || null,
+            isAuthenticated: !!session,
             isLoading: false,
           });
         } catch (error: any) {

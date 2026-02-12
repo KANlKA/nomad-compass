@@ -224,6 +224,10 @@ export class ActivitiesAPI {
         .eq('id', activityId)
         .single();
 
+      if (!activity) {
+        throw new Error('Activity not found');
+      }
+
       if (activity.current_attendee_count >= activity.max_attendees) {
         throw new Error('Activity is full');
       }

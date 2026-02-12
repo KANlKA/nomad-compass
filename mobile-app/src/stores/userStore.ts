@@ -1,25 +1,25 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { usersAPI, type UpdateProfileData } from '@/src/services/api/users';
-import { Profile } from '@/src/types/user';
+import { usersAPI, type UpdateProfileData, type User } from '@/src/services/api/users';
+import { storageService } from '@/src/services/storage';
 
 interface UserState {
   // State
-  currentUser: Profile | null;
-  profile: Profile | null;
+  currentUser: User | null;
+  profile: User | null;
   isLoading: boolean;
   error: string | null;
   
   // Actions
-  setCurrentUser: (user: Profile | null) => void;
-  setProfile: (profile: Profile | null) => void;
+  setCurrentUser: (user: User | null) => void;
+  setProfile: (profile: User | null) => void;
   setLoading: (isLoading: boolean) => void;
   setError: (error: string | null) => void;
   
   // User methods
   fetchCurrentUser: (userId: string) => Promise<void>;
-  fetchUserProfile: (userId: string) => Promise<Profile>;
+  fetchUserProfile: (userId: string) => Promise<User>;
   updateProfile: (userId: string, data: UpdateProfileData) => Promise<void>;
   updateLocation: (userId: string, latitude: number, longitude: number, locationName: string) => Promise<void>;
   uploadAvatar: (userId: string, uri: string) => Promise<string>;
@@ -34,7 +34,7 @@ interface UserState {
   updatePreferences: (userId: string, preferences: any) => Promise<void>;
   
   // Search
-  searchUsers: (query: string) => Promise<Profile[]>;
+  searchUsers: (query: string) => Promise<User[]>;
   
   // Cleanup
   reset: () => void;
@@ -120,8 +120,8 @@ export const useUserStore = create<UserState>()(
                 currentLocation: {
                   latitude,
                   longitude,
+                  name: locationName,
                 },
-                currentLocationName: locationName,
               },
             });
           }
@@ -137,8 +137,14 @@ export const useUserStore = create<UserState>()(
           set({ isLoading: true, error: null });
           
           // Upload using storage service
-          const { uploadImage } = await import('@/src/services/storage');
-          const avatarUrl = await uploadImage(uri, `avatars/${userId}`);
+          const uploadResult = await storageService.uploadImage(uri, {
+            bucket: 'avatars',
+            path: `users/${userId}`,
+            maxWidth: 500,
+            maxHeight: 500,
+            quality: 0.8,
+          });
+          const avatarUrl = uploadResult.url;
           
           // Update user profile
           const updatedProfile = await usersAPI.updateProfile(userId, { avatarUrl });

@@ -19,12 +19,19 @@ interface RouteStop {
   departure_date?: string
 }
 
+interface RouteProfile {
+  user_id: string
+  display_name: string | null
+  route_plan: RouteStop[] | null
+  avatar_url: string | null
+}
+
 function doRoutesConverge(
   route1: RouteStop[],
   route2: RouteStop[],
   maxDistanceMiles: number = 50
-): { converges: boolean; matches: any[] } {
-  const matches: any[] = []
+): { converges: boolean; matches: Array<Record<string, unknown>> } {
+  const matches: Array<Record<string, unknown>> = []
 
   for (const stop1 of route1) {
     for (const stop2 of route2) {
@@ -110,7 +117,7 @@ serve(async (req: Request) => {
 
     if (currentError) throw currentError
 
-    if (!currentProfile.route_plan || currentProfile.route_plan.length === 0) {
+    if (!currentProfile?.route_plan || currentProfile.route_plan.length === 0) {
       throw new Error('No route plan found')
     }
 
@@ -124,8 +131,9 @@ serve(async (req: Request) => {
     if (othersError) throw othersError
 
     // Find convergences
-    const convergences = []
-    for (const profile of otherProfiles) {
+    const convergences: Array<Record<string, unknown>> = []
+    const safeProfiles = (otherProfiles ?? []) as RouteProfile[]
+    for (const profile of safeProfiles) {
       if (profile.route_plan && profile.route_plan.length > 0) {
         const result = doRoutesConverge(
           currentProfile.route_plan,

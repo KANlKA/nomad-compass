@@ -367,6 +367,13 @@ export class BuildersAPI {
         .eq('id', requestId)
         .single();
 
+      if (!proposal) {
+        throw new Error('Proposal not found');
+      }
+      if (!request) {
+        throw new Error('Service request not found');
+      }
+
       // Create booking
       const { data: booking, error } = await supabase
         .from('bookings')
@@ -418,11 +425,20 @@ export class BuildersAPI {
 
       if (error) throw error;
 
+      const { data: bookingData, error: bookingError } = await supabase
+        .from('bookings')
+        .select('request_id')
+        .eq('id', bookingId)
+        .single();
+
+      if (bookingError) throw bookingError;
+      if (!bookingData) throw new Error('Booking not found');
+
       // Update request status
       await supabase
         .from('service_requests')
         .update({ status: 'completed' })
-        .eq('id', (await this.getBooking(bookingId)).requestId);
+        .eq('id', bookingData.request_id);
 
       // Process payment release
       await supabase.functions.invoke('process-payment', {
@@ -457,6 +473,10 @@ export class BuildersAPI {
         .select('builder_id')
         .eq('id', bookingId)
         .single();
+
+      if (!booking) {
+        throw new Error('Booking not found');
+      }
 
       const { error } = await supabase
         .from('builder_reviews')

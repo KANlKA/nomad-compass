@@ -2,7 +2,7 @@
 // Calculates compatibility scores between users
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
 
 declare const Deno: any
 
@@ -13,11 +13,11 @@ const corsHeaders = {
 
 interface Profile {
   user_id: string
-  interests: string[]
-  skills: string[]
-  travel_style: string[]
+  interests: string[] | null
+  skills: string[] | null
+  travel_style: string[] | null
   van_type: string
-  current_location: any
+  current_location: unknown
 }
 
 function calculateCompatibilityScore(
@@ -25,22 +25,28 @@ function calculateCompatibilityScore(
   user2: Profile
 ): number {
   let score = 0
+  const user1Interests = user1.interests ?? []
+  const user2Interests = user2.interests ?? []
+  const user1TravelStyle = user1.travel_style ?? []
+  const user2TravelStyle = user2.travel_style ?? []
+  const user1Skills = user1.skills ?? []
+  const user2Skills = user2.skills ?? []
 
   // Interest overlap (max 30 points)
-  const commonInterests = user1.interests.filter(i => 
-    user2.interests.includes(i)
+  const commonInterests = user1Interests.filter(i => 
+    user2Interests.includes(i)
   ).length
   score += Math.min(commonInterests * 10, 30)
 
   // Travel style compatibility (max 25 points)
-  const commonTravelStyles = user1.travel_style.filter(s =>
-    user2.travel_style.includes(s)
+  const commonTravelStyles = user1TravelStyle.filter(s =>
+    user2TravelStyle.includes(s)
   ).length
   score += Math.min(commonTravelStyles * 12.5, 25)
 
   // Skills complementarity (max 20 points)
-  const skillOverlap = user1.skills.filter(s =>
-    user2.skills.includes(s)
+  const skillOverlap = user1Skills.filter(s =>
+    user2Skills.includes(s)
   ).length
   score += Math.min(skillOverlap * 10, 20)
 
@@ -81,7 +87,13 @@ serve(async (req: Request) => {
       throw new Error('Not authenticated')
     }
 
-    const { targetUserId } = await req.json()
+    const body = await req.json()
+    const targetUserId =
+      typeof body?.targetUserId === 'string' ? body.targetUserId : ''
+
+    if (!targetUserId) {
+      throw new Error('targetUserId is required')
+    }
 
     // Get both user profiles
     const { data: profiles, error: profileError } = await supabaseClient
@@ -91,7 +103,7 @@ serve(async (req: Request) => {
 
     if (profileError) throw profileError
 
-    if (profiles.length !== 2) {
+    if (!profiles || profiles.length !== 2) {
       throw new Error('Could not find both user profiles')
     }
 
@@ -110,11 +122,11 @@ serve(async (req: Request) => {
         success: true,
         compatibilityScore,
         breakdown: {
-          interests: currentUserProfile.interests.filter((i: string) =>
-            targetProfile.interests.includes(i)
+          interests: (currentUserProfile.interests ?? []).filter((i: string) =>
+            (targetProfile.interests ?? []).includes(i)
           ),
-          travelStyles: currentUserProfile.travel_style.filter((s: string) =>
-            targetProfile.travel_style.includes(s)
+          travelStyles: (currentUserProfile.travel_style ?? []).filter((s: string) =>
+            (targetProfile.travel_style ?? []).includes(s)
           ),
         },
       }),

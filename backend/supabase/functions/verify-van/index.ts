@@ -39,14 +39,23 @@ serve(async (req: Request) => {
     }
 
     // Parse request body
-    const { userId, photoUrl, documentUrl } = await req.json()
+    const body = await req.json()
+    const userId = typeof body?.userId === 'string' ? body.userId : ''
+    const photoUrl = typeof body?.photoUrl === 'string' ? body.photoUrl : ''
+    const documentUrl = typeof body?.documentUrl === 'string' ? body.documentUrl : null
 
     // TODO: In production, integrate with AI image verification service
     // For now, manual verification or simple checks
 
     // Basic validation
+    if (!userId) {
+      throw new Error('userId is required')
+    }
     if (!photoUrl) {
       throw new Error('Van photo is required')
+    }
+    if (userId !== user.id) {
+      throw new Error('Cannot submit verification for another user')
     }
 
     // Update user verification status to pending
@@ -70,7 +79,7 @@ serve(async (req: Request) => {
       JSON.stringify({
         success: true,
         message: 'Van verification submitted for review',
-        data: data[0],
+        data: data?.[0] ?? null,
       }),
       {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },

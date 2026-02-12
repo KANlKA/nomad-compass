@@ -255,6 +255,10 @@ export class ChatAPI {
         .eq('id', conversationId)
         .single();
 
+      if (!conversation) {
+        throw new Error('Conversation not found');
+      }
+
       const otherUserId = conversation.user1_id === senderId 
         ? conversation.user2_id 
         : conversation.user1_id;

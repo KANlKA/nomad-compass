@@ -296,12 +296,18 @@ export class StorageService {
   async getFileSize(uri: string): Promise<number> {
     try {
       const info = await FileSystem.getInfoAsync(uri);
-      return info.size || 0;
+  
+      if (!info.exists || info.isDirectory) {
+        return 0;
+      }
+  
+      return info.size ?? 0;
     } catch (error) {
       console.error('Error getting file size:', error);
       return 0;
     }
   }
+  
 
   async getLocalUri(remoteUrl: string): Promise<string | null> {
     try {

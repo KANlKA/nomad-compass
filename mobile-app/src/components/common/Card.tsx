@@ -2,11 +2,11 @@ import React from 'react';
 import {
   View,
   StyleSheet,
-  ViewStyle,
   TouchableOpacity,
   TouchableOpacityProps,
 } from 'react-native';
 import { colors, spacing } from '@/src/theme';
+import { StyleProp, ViewStyle } from 'react-native';
 
 interface CardProps extends TouchableOpacityProps {
   children: React.ReactNode;
@@ -14,8 +14,9 @@ interface CardProps extends TouchableOpacityProps {
   padding?: keyof typeof spacing | 'none';
   borderRadius?: keyof typeof spacing;
   onPress?: () => void;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;   // ✅ FIX
 }
+
 
 export const Card: React.FC<CardProps> = ({
   children,

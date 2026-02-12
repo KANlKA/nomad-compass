@@ -215,10 +215,7 @@ export const useMatchStore = create<MatchState>()(
           if (cachedMatch) {
             return cachedMatch;
           }
-          
-          // Fetch from API
-          const match = await matchesAPI.getMatch(matchId);
-          return match;
+          return null;
         } catch (error: any) {
           set({ error: error.message });
           return null;

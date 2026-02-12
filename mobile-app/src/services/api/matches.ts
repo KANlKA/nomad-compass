@@ -36,6 +36,32 @@ export interface CompatibilityResult {
   };
 }
 
+interface ProfileData {
+  user_id: string;
+  display_name: string;
+  avatar_url?: string;
+  bio?: string;
+  van_type?: string;
+  van_name?: string;
+  interests: string[];
+  travel_style: string[];
+  current_location_name?: string;
+  current_location?: {
+    type: string;
+    coordinates: [number, number];
+  };
+  looking_for?: string[];
+  users: {
+    van_verified: boolean;
+    trust_score: number;
+    vouch_count: number;
+  }[];
+}
+
+interface NearbyUser {
+  user_id: string;
+}
+
 export class MatchesAPI {
   async swipe(data: SwipeData): Promise<{ matched: boolean; matchId?: string }> {
     try {
@@ -190,7 +216,7 @@ export class MatchesAPI {
       // Get user's preferences
       const { data: profile } = await supabase
         .from('profiles')
-        .select('*')
+        .select('*, current_location')
         .eq('user_id', userId)
         .single();
 
@@ -200,7 +226,7 @@ export class MatchesAPI {
         .select('swiped_user_id')
         .eq('swiper_id', userId);
 
-      const swipedUserIds = swipedUsers?.map(s => s.swiped_user_id) || [];
+      const swipedUserIds = swipedUsers?.map((s) => s.swiped_user_id) || [];
 
       // Get potential matches
       let query = supabase
@@ -214,6 +240,7 @@ export class MatchesAPI {
           van_name,
           interests,
           travel_style,
+          current_location,
           current_location_name,
           users!inner (
             van_verified,
@@ -240,7 +267,7 @@ export class MatchesAPI {
             radius_miles: options.maxDistance,
           });
 
-        const nearbyUserIds = nearbyUsers?.map(u => u.user_id) || [];
+        const nearbyUserIds = nearbyUsers?.map((u: NearbyUser) => u.user_id) || [];
         query = query.in('user_id', nearbyUserIds);
       }
 
@@ -248,9 +275,9 @@ export class MatchesAPI {
 
       if (error) throw error;
 
-      // Calculate compatibility scores
+
       const potentialMatches = await Promise.all(
-        (data || []).map(async (user) => {
+        (data || []).map(async (user: ProfileData) => {
           const compatibility = await this.calculateCompatibility(userId, user.user_id);
           
           let distance = null;

@@ -72,7 +72,7 @@ export class SubscriptionsAPI {
           id: pkg.identifier,
           name: isBuilderPro ? 'Builder Pro' : 'Road Warrior',
           description: product.description,
-          price: product.priceAmount,
+          price: product.price,
           currency: product.currencyCode,
           period: isYearly ? 'year' : 'month',
           features: isBuilderPro ? this.getBuilderProFeatures() : this.getRoadWarriorFeatures(),
