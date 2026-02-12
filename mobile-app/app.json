@@ -1,0 +1,49 @@
+{
+  "expo": {
+    "name": "Nomad Compass",
+    "slug": "nomad-compass",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "nomadcompass",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#2E7D32"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.nomadcompass.app",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Nomad Compass uses your location to find nearby van lifers and activities.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Nomad Compass uses your location to show you on the map and find nearby van lifers.",
+        "NSLocationAlwaysUsageDescription": "Nomad Compass uses background location to keep your position updated for other travelers.",
+        "UIBackgroundModes": ["location"]
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#2E7D32"
+      },
+      "package": "com.nomadcompass.app",
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Nomad Compass uses your location to find nearby van lifers and activities."
+        }
+      ]
+    ]
+  }
+}
